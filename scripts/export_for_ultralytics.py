@@ -76,6 +76,7 @@ def convert_label(src: Path, dst: Path, policy: ClassPolicy) -> tuple[int, int]:
 
 
 def main() -> None:
+    """Copy the current split into an Ultralytics dataset folder with single-class labels."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="config/config.yaml")
     parser.add_argument("--output", required=True,

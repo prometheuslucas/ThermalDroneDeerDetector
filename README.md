@@ -109,6 +109,11 @@ does not exist.
    - ONNX model plus `deploy_meta.json` (anchors, grid size, threshold).
      Speed on a Jetson was not measured.
 
+Every script defaults to the laptop config. Evaluate, predict and export with
+the config the checkpoint was trained with, e.g. `--config config/config_server.yaml`
+for the reported model; the anchors and the neighbour-cell mode are read from
+the checkpoint itself.
+
 Other tools:
 
 | Tool | Purpose |
@@ -119,7 +124,6 @@ Other tools:
 | `scripts/export_for_ultralytics.py` | Exports the current split with single-class labels for YOLO |
 | `scripts/audit_label_classes.py` | Counts class IDs across label files after merging datasets |
 | `scripts/invert_polarity.py` | Converts black-hot thermal images to white-hot |
-| `main.py` | Earlier entry point: trains on an existing split without splitting |
 
 Notebooks: `01_eda` (box sizes, balance), `02_anchor_kmeans` (anchor
 exploration; training computes anchors itself), `03_evaluate`,

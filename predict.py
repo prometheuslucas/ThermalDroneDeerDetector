@@ -3,9 +3,15 @@ predict.py
 ----------
 Run a trained DeerDetector checkpoint on a single image or a folder.
 
+The model is built from the config's `model:` section and decoded with the
+anchors and the xy-offset mode stored in the checkpoint, exactly as in
+evaluate.py, so the config must match the one the checkpoint was trained with.
+
 Usage:
-    python predict.py --source path/to/frame.jpg --checkpoint checkpoints/best.pt
-    python predict.py --source dataset/test/images/ --checkpoint checkpoints/best.pt --conf 0.3
+    python predict.py --source path/to/frame.jpg --checkpoint checkpoints/best_ap.pt \
+        --config config/config_server.yaml
+    python predict.py --source dataset/test/images/ --checkpoint checkpoints/best_ap.pt \
+        --config config/config_server.yaml --conf 0.3
 """
 
 import argparse
@@ -17,16 +23,23 @@ from PIL import Image, ImageDraw, ImageFont
 
 from config.config_loader import load_config
 from data.transforms import ValTransform
-from models.backbone import DeerBackbone
-from models.detector import DeerDetector
+from models.decode import decode_predictions
+from models.detector import build_detector
 from models.target_builder import DEFAULT_ANCHORS
 from training.metrics import non_maximum_suppression
 
 
-from models.decode import decode_predictions
-
-
 def draw_boxes(image, boxes, scores):
+    """Draw predicted boxes with their scores onto an image.
+
+    Args:
+        image (PIL.Image.Image): The original image (modified in place).
+        boxes (torch.Tensor): Boxes of shape (N, 4), normalised xyxy.
+        scores (torch.Tensor): Confidence per box, shape (N,).
+
+    Returns:
+        PIL.Image.Image: The same image with the boxes drawn on it.
+    """
     draw = ImageDraw.Draw(image)
     W, H = image.size
 
@@ -45,25 +58,52 @@ def draw_boxes(image, boxes, scores):
 
 
 def load_model(checkpoint_path, cfg, device):
-    model_cfg = cfg["model"]
-    backbone  = DeerBackbone(
-        in_channels=3, base_channels=model_cfg["base_channels"],
-        num_blocks=model_cfg["backbone_blocks"],
-    )
-    model = DeerDetector(backbone, num_anchors=model_cfg["num_anchors"])
+    """Build the detector from the config and load a checkpoint into it.
+
+    Args:
+        checkpoint_path (str): Path to a checkpoint written by the Trainer.
+        cfg (dict): The loaded config; its `model:` section must match the
+            checkpoint's architecture.
+        device (torch.device): Device to put the model on.
+
+    Returns:
+        tuple: The model in eval mode and the anchors to decode with
+        (from the checkpoint, DEFAULT_ANCHORS for old checkpoints).
+    """
+    model = build_detector(cfg["model"])
 
     checkpoint = torch.load(checkpoint_path, map_location=device)
     model.load_state_dict(checkpoint["model_state"])
+    # The checkpoint knows whether it was trained with neighbour-cell
+    # assignment, overriding whatever the current config says.
+    if "neighbor_cells" in checkpoint:
+        model.extended_offsets = bool(checkpoint["neighbor_cells"])
     model.to(device)
     model.eval()
 
     epoch    = checkpoint.get("epoch", "?")
     val_loss = checkpoint.get("val_loss", float("nan"))
     print(f"Loaded checkpoint: epoch {epoch}, val_loss {val_loss:.4f}")
-    return model
+    return model, checkpoint.get("anchors", DEFAULT_ANCHORS)
 
 
-def predict_image(image_path, model, transform, grid_size, device, conf_threshold, iou_threshold):
+def predict_image(image_path, model, anchors, transform, grid_size, device,
+                  conf_threshold, iou_threshold):
+    """Detect deer in one image.
+
+    Args:
+        image_path (Path): The image file.
+        model (DeerDetector): The loaded model in eval mode.
+        anchors (torch.Tensor): Anchor priors of shape (A, 2) to decode with.
+        transform (ValTransform): Resizes and normalises the image.
+        grid_size (int): Cells per side of the output grid.
+        device (torch.device): Device the model is on.
+        conf_threshold (float): Minimum confidence of a kept box.
+        iou_threshold (float): IoU above which NMS merges two boxes.
+
+    Returns:
+        tuple: Boxes of shape (N, 4), normalised xyxy, and their scores (N,).
+    """
     original = Image.open(image_path).convert("RGB")
     tensor, _ = transform(original, np.zeros((0, 4), dtype=np.float32))
     tensor = tensor.unsqueeze(0).to(device)
@@ -72,7 +112,7 @@ def predict_image(image_path, model, transform, grid_size, device, conf_threshol
         raw = model(tensor, apply_sigmoid=True)
 
     raw_single = raw[0]
-    boxes, scores = decode_predictions(raw_single, grid_size, DEFAULT_ANCHORS, conf_threshold)
+    boxes, scores = decode_predictions(raw_single, grid_size, anchors, conf_threshold)
 
     if boxes.shape[0] == 0:
         return boxes, scores
@@ -82,6 +122,7 @@ def predict_image(image_path, model, transform, grid_size, device, conf_threshol
 
 
 def main() -> None:
+    """Run the detector on an image or a folder and save annotated copies."""
     parser = argparse.ArgumentParser(description="Run deer detector on images")
     parser.add_argument("--source",     required=True)
     parser.add_argument("--checkpoint", required=True)
@@ -95,7 +136,7 @@ def main() -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}")
 
-    model     = load_model(args.checkpoint, cfg, device)
+    model, anchors = load_model(args.checkpoint, cfg, device)
     transform = ValTransform(image_size=cfg["data"]["image_size"])
     grid_size = cfg["data"]["image_size"] // (2 ** cfg["model"]["backbone_blocks"])
 
@@ -118,7 +159,7 @@ def main() -> None:
 
     for img_path in image_paths:
         boxes, scores = predict_image(
-            img_path, model, transform, grid_size, device, args.conf, args.iou
+            img_path, model, anchors, transform, grid_size, device, args.conf, args.iou
         )
         n = boxes.shape[0]
         total_detections += n

@@ -30,15 +30,32 @@ import matplotlib.pyplot as plt
 
 
 def load(path: Path) -> dict:
+    """Read a history.json written by the Trainer.
+
+    Args:
+        path (Path): The file.
+
+    Returns:
+        dict: Per-epoch lists (epoch, losses, learning rate, val metrics).
+    """
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def lr_drop_epochs(hist: dict) -> list:
+    """Find the epochs where the learning rate was reduced.
+
+    Args:
+        hist (dict): A loaded history.
+
+    Returns:
+        list: Epoch numbers whose learning rate is lower than the epoch before.
+    """
     lrs = hist.get("lr") or []
     return [hist["epoch"][i] for i in range(1, len(lrs)) if lrs[i] < lrs[i - 1]]
 
 
 def main() -> None:
+    """Plot loss and AP curves of one or more runs into one PNG."""
     parser = argparse.ArgumentParser()
     parser.add_argument("histories", nargs="*", default=["runs/history.json"],
                         help="Paths to history.json files (default: runs/history.json)")

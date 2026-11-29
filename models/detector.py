@@ -49,6 +49,15 @@ class DetectionHead(nn.Module):
                 nn.init.zeros_(m.bias)
 
     def forward(self, feature_map: torch.Tensor) -> torch.Tensor:
+        """Predict raw box values for every anchor in every grid cell.
+
+        Args:
+            feature_map (torch.Tensor): Backbone output of shape (B, C, G, G).
+
+        Returns:
+            torch.Tensor: Raw predictions of shape (B, A, G, G, 5) with
+            (tx, ty, tw, th, confidence logit) per anchor and cell.
+        """
         B, C, G_h, G_w = feature_map.shape
         out = self.head(feature_map)
         out = out.view(B, self.num_anchors, 5, G_h, G_w)
@@ -76,6 +85,17 @@ class DeerDetector(nn.Module):
         self.extended_offsets = extended_offsets
 
     def forward(self, x: torch.Tensor, apply_sigmoid: bool = False) -> torch.Tensor:
+        """Run backbone and head.
+
+        Args:
+            x (torch.Tensor): Images of shape (B, 3, H, W).
+            apply_sigmoid (bool): Map the xy offsets and the confidence to
+                their decoded ranges (for inference); training uses the raw
+                values because the loss applies its own sigmoid.
+
+        Returns:
+            torch.Tensor: Predictions of shape (B, A, G, G, 5).
+        """
         features = self.backbone(x)
         predictions = self.head(features)
 

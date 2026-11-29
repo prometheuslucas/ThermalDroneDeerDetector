@@ -63,6 +63,16 @@ def match_detections(pred_boxes, gt_boxes, iou_threshold):
 
 
 def draw_boxes_on_axes(ax, image_tensor, pred_boxes, pred_scores, gt_boxes, title=""):
+    """Show an image with ground truth (red) and predictions (green, with score).
+
+    Args:
+        ax (matplotlib.axes.Axes): Axes to draw on.
+        image_tensor (torch.Tensor): Image of shape (C, H, W).
+        pred_boxes (torch.Tensor): Predicted boxes (N, 4), normalised xyxy.
+        pred_scores (torch.Tensor): Confidence per predicted box, shape (N,).
+        gt_boxes (torch.Tensor): Ground-truth boxes (M, 4), normalised cxcywh.
+        title (str): Axes title.
+    """
     img = image_tensor.permute(1, 2, 0).cpu().numpy()
     H, W = img.shape[:2]
     ax.imshow(img, cmap="gray" if img.shape[2] == 1 else None)
@@ -85,6 +95,7 @@ def draw_boxes_on_axes(ax, image_tensor, pred_boxes, pred_scores, gt_boxes, titl
 
 
 def main():
+    """Evaluate a checkpoint on the test or val split: AP, threshold sweep, per-group table, figures."""
     # Headless backend, selected HERE rather than at import time: this
     # module is imported by compare_predictions.py (for match_detections)
     # and hence by the comparison notebook, where a global switch to Agg
@@ -259,6 +270,7 @@ def main():
     ap_25 = compute_average_precision(all_pred_boxes, all_pred_scores, all_gt_boxes, iou_threshold=0.25)
 
     def counts_at_threshold(thresh):
+        """Return total (TP, FP, FN) over the split at one confidence threshold, IoU 0.5."""
         c_tp = c_fp = c_fn = 0
         for pred_b, pred_s, gt_b in zip(all_pred_boxes, all_pred_scores, all_gt_boxes):
             i_tp, i_fp, i_fn = match_detections(pred_b[pred_s >= thresh], gt_b, 0.5)

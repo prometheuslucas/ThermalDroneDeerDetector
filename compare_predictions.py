@@ -38,6 +38,15 @@ IOU = 0.5
 
 
 def load_dumps(root: Path) -> list[dict]:
+    """Load every prediction dump below a folder.
+
+    Args:
+        root (Path): Folder searched recursively for *.json files.
+
+    Returns:
+        list[dict]: The dumps, sorted by path; JSON files without an
+        "images" key (other result files) are skipped.
+    """
     files = sorted(root.rglob("*.json"))
     dumps = []
     for path in files:
@@ -159,6 +168,7 @@ def per_group(result: dict, conf: float | None = None) -> dict:
 
 
 def main() -> None:
+    """Score all prediction dumps in a folder with one matcher and print the tables."""
     parser = argparse.ArgumentParser()
     parser.add_argument("root", help="Folder containing prediction JSONs "
                                      "(searched recursively).")

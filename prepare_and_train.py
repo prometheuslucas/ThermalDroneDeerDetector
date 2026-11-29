@@ -32,6 +32,7 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp"}
 
 
 def parse_args() -> argparse.Namespace:
+    """Read the command-line options (config, split control, grayscale filter)."""
     p = argparse.ArgumentParser()
     p.add_argument("--config", default="config/config.yaml")
     p.add_argument("--skip-split", action="store_true",
@@ -146,6 +147,7 @@ def set_seed(seed: int, deterministic: bool = False) -> None:
 
 
 def main() -> None:
+    """Split the dataset if needed, compute anchors, build the model and train it."""
     args = parse_args()
     cfg  = load_config(args.config)
 

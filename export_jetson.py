@@ -33,6 +33,7 @@ from models.target_builder import DEFAULT_ANCHORS
 
 
 def main() -> None:
+    """Export a checkpoint to ONNX and write deploy_meta.json for the decode step."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="config/config.yaml")
     parser.add_argument("--checkpoint", default="checkpoints/best_ap.pt")

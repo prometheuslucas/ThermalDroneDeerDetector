@@ -39,6 +39,16 @@ def parse_value(text: str):
 
 
 def set_dotted(cfg: dict, dotted_key: str, value) -> None:
+    """Set one existing config value by its dotted path, in place.
+
+    Args:
+        cfg (dict): The loaded config.
+        dotted_key (str): Path such as "training.seed".
+        value: The new value.
+
+    Raises:
+        KeyError: If a section or the key does not exist (no new keys are invented).
+    """
     keys = dotted_key.split(".")
     node = cfg
     for key in keys[:-1]:
@@ -52,6 +62,7 @@ def set_dotted(cfg: dict, dotted_key: str, value) -> None:
 
 
 def main() -> None:
+    """Write a variant config: the base config plus dotted overrides."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", default="config/config_server.yaml")
     parser.add_argument("--out", required=True)

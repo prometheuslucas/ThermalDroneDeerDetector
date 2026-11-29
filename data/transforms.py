@@ -15,6 +15,16 @@ from PIL import Image
 
 @dataclass
 class TransformConfig:
+    """Settings of the training augmentation (the `augmentation:` config section).
+
+    Attributes:
+        image_size (int): Side length the image is resized to.
+        horizontal_flip (bool): Flip left-right with probability 0.5.
+        vertical_flip (bool): Flip top-bottom with probability 0.5.
+        random_rotation (float): Maximum rotation in degrees, either way.
+        brightness_delta (float): Maximum relative brightness change.
+        contrast_delta (float): Maximum relative contrast change.
+    """
     image_size: int = 416
     horizontal_flip: bool = True
     vertical_flip: bool = False

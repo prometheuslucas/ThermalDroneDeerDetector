@@ -190,6 +190,13 @@ class Trainer:
         return True, (loss_improved or ap_improved)
 
     def run(self) -> None:
+        """Train for up to `epochs` epochs.
+
+        Each epoch trains, validates, computes val precision/recall/AP@0.5
+        (every `val_metrics_every_n_epochs`), logs to TensorBoard and history.json, saves best.pt (lowest val
+        loss) and best_ap.pt (highest val AP@0.5), and stops early when
+        `patience` epochs pass without improvement under `early_stop_metric`.
+        """
         for epoch in range(1, self.cfg["epochs"] + 1):
             print(f"\nEpoch {epoch}/{self.cfg['epochs']}")
 

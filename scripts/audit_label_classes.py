@@ -86,6 +86,7 @@ def audit_labels(labels_dir: str) -> dict[int, int]:
 
 
 def main():
+    """Count class IDs across a label folder and print the counts and mixed files."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("labels_dir", help="Folder containing YOLO .txt label files")
     parser.add_argument("--classes-file", default=None,

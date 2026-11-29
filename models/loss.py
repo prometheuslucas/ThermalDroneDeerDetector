@@ -109,6 +109,19 @@ class DetectionLoss(nn.Module):
         obj_mask: torch.Tensor,
         noobj_mask: torch.Tensor,
     ) -> tuple[torch.Tensor, dict]:
+        """Compute the weighted detection loss for one batch.
+
+        Args:
+            predictions (torch.Tensor): Raw model output of shape (B, A, G, G, 5).
+            targets (torch.Tensor): Targets of the same shape from the target builder.
+            obj_mask (torch.Tensor): Boolean (B, A, G, G), True where a deer is assigned.
+            noobj_mask (torch.Tensor): Boolean (B, A, G, G), True for background cells.
+
+        Returns:
+            tuple: The total loss (lambda_coord * coord + obj + lambda_noobj *
+            noobj, each averaged over the cells it applies to) and a dict of
+            the three components as floats, for logging.
+        """
         pred_conf = predictions[..., 4]
         tgt_conf = targets[..., 4]
 

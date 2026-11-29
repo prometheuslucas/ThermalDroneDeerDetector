@@ -38,6 +38,15 @@ FLAG_KEYS = [
 
 
 def summarise_history(history_path: Path) -> dict | None:
+    """Summarise one run's history.json.
+
+    Args:
+        history_path (Path): The run's history.json.
+
+    Returns:
+        dict | None: Epochs run, best val loss, best val AP@0.5 and its
+        epoch, and the last val recall; None if the file is missing or empty.
+    """
     if not history_path.exists():
         return None
     h = json.loads(history_path.read_text(encoding="utf-8"))
@@ -56,6 +65,15 @@ def summarise_history(history_path: Path) -> dict | None:
 
 
 def summarise_config(snapshot_path: Path) -> dict:
+    """Read the config flags that distinguish runs from a config snapshot.
+
+    Args:
+        snapshot_path (Path): The run's config_snapshot.yaml.
+
+    Returns:
+        dict: Short label -> value for every key in FLAG_KEYS ("?" if the
+        key is missing); empty if the run has no snapshot.
+    """
     if not snapshot_path.exists():
         return {}
     cfg = yaml.safe_load(snapshot_path.read_text(encoding="utf-8"))
@@ -66,6 +84,16 @@ def summarise_config(snapshot_path: Path) -> dict:
 
 
 def fmt(value, spec="{:.3f}") -> str:
+    """Format a table cell.
+
+    Args:
+        value: The value to show.
+        spec (str): Format for floats.
+
+    Returns:
+        str: "-" for None, "on"/"off" for booleans, floats with `spec`,
+        anything else as str().
+    """
     if value is None:
         return "-"
     if isinstance(value, bool):
@@ -76,6 +104,7 @@ def fmt(value, spec="{:.3f}") -> str:
 
 
 def main() -> None:
+    """Print one table row per training run, current and archived."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="config/config.yaml")
     args = parser.parse_args()

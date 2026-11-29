@@ -142,6 +142,14 @@ class PinPolicy:
 
     @classmethod
     def from_config(cls, cfg: dict) -> "PinPolicy":
+        """Build the policy from the `data.pin_policy` section of a config.
+
+        Args:
+            cfg (dict): The loaded config.
+
+        Returns:
+            PinPolicy: The policy; missing keys fall back to the defaults.
+        """
         pin_cfg = (cfg.get("data") or {}).get("pin_policy") or {}
         return cls(
             density_threshold=float(pin_cfg.get("density_threshold", 5.0)),

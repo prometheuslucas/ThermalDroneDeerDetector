@@ -76,6 +76,7 @@ def invert_directory(images_dir: str, output_dir: str) -> int:
 
 
 def main():
+    """Invert every black-hot image in a folder to white-hot."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("images_dir", help="Folder of black-hot thermal images")
     parser.add_argument("output_dir", help="Where to save inverted (white-hot) images")

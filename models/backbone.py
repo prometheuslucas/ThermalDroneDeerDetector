@@ -15,11 +15,20 @@ class Backbone(ABC, nn.Module):
 
     @abstractmethod
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Turn an image batch into a feature map.
+
+        Args:
+            x (torch.Tensor): Images of shape (B, C, H, W).
+
+        Returns:
+            torch.Tensor: Features of shape (B, out_channels, H', W').
+        """
         ...
 
     @property
     @abstractmethod
     def out_channels(self) -> int:
+        """int: Number of channels of the feature map, for sizing the head."""
         ...
 
 
@@ -46,6 +55,14 @@ class SqueezeExcitation(nn.Module):
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Scale every channel of the feature map by its learned gate.
+
+        Args:
+            x (torch.Tensor): Feature map of shape (B, C, H, W).
+
+        Returns:
+            torch.Tensor: The gated feature map, same shape.
+        """
         return x * self.gate(x)
 
 
@@ -107,6 +124,14 @@ class ConvBlock(nn.Module):
         self.pool = nn.MaxPool2d(kernel_size=2, stride=2)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Apply the block.
+
+        Args:
+            x (torch.Tensor): Input of shape (B, in_channels, H, W).
+
+        Returns:
+            torch.Tensor: Output of shape (B, out_channels, H/2, W/2).
+        """
         out = self.bn(self.conv(x))
         if self.shortcut is not None:
             out = out + self.shortcut(x)
@@ -186,8 +211,18 @@ class DeerBackbone(Backbone):
                 nn.init.zeros_(module.bias)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Run all blocks.
+
+        Args:
+            x (torch.Tensor): Images of shape (B, in_channels, H, W).
+
+        Returns:
+            torch.Tensor: Features of shape (B, out_channels, H / 2^num_blocks,
+            W / 2^num_blocks).
+        """
         return self.blocks(x)
 
     @property
     def out_channels(self) -> int:
+        """int: Channels of the last block, base_channels * 2^(num_blocks - 1)."""
         return self._out_channels
