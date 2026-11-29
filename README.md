@@ -1,15 +1,31 @@
 # ThermalDroneDeerDetector — Custom CNN for Thermal Drone Imagery
 
-Detects deer in thermal infrared drone frames to support fawn rescue before
-field mowing. Single-stage, anchor-based CNN with a grid output at one
-scale, built from scratch in PyTorch: no pretrained weights, no detection
-library, 1.87M parameters (Jetson budget < 2M), 624 px input, 78 × 78 grid.
+Every year fawns (Rehkitze) are killed by mowing because they lie still and
+flat in the grass. Drones with thermal cameras already help to find them, and
+YOLO models looked like the problem was solved. I wanted to see the limits
+myself, and to see how a CNN works instead of using a black box, so I built a
+deer detector from scratch under self-imposed limits:
+
+- **From scratch**, to learn and understand what is inside a detector.
+- **No pretrained weights**, to know where the results come from.
+- **Under 2 million parameters**, as a budget for a Jetson on the drone (1.87M).
+- **One class, recall before precision**: a missed fawn can die, a false alarm
+  costs a short walk.
+
+The detector is a single-stage, anchor-based CNN with a grid output at one
+scale, written in PyTorch without a detection library: 624 px input, 78 × 78
+grid. It is compared with Ultralytics YOLO26 under identical conditions: same
+data, same split, one scorer for all models from raw predictions, 7 seeds per
+model. Every claim is checked by measuring, on both sides.
+
+**In one line:** on the hand-audited dataset it reaches AP@0.5 0.581 against
+0.743 for YOLO26n trained from scratch; more data helps within one
+environment, but not across environments.
 
 Project: *KI-gestützte Erkennung von Wildtieren in Wärmebildern von Drohnen*
-(MLDL, TH Köln). Method, data, results and the comparison with Ultralytics
-YOLO26 are described in the project documentation, which is submitted
-separately. The YOLO26 training code is in the companion repository
-UltraThermalDroneDeerDetector.
+(MLDL, TH Köln). Method, data, results and the comparison are described in the
+project documentation, which is submitted separately. The YOLO26 training code
+is in the companion repository UltraThermalDroneDeerDetector.
 
 ## Setup
 
@@ -23,7 +39,12 @@ On a GPU server install the CUDA build of torch first (see the comment in
 
 ## Data
 
-The dataset is not included. `config/config.yaml` expects the merged source
+The dataset is not included in this repository. The hand-audited dataset is
+published separately on Hugging Face as **Thermal Drone Deer (hand-audited)**,
+already split: copy its `train/`, `val/` and `test/` folders into `dataset/`
+and train with `--skip-split` to use exactly the reported split.
+
+To split from scratch instead, `config/config.yaml` expects the merged source
 images in `dataset/images` and YOLO-format labels in `dataset/labels`
 (class 0 = deer, 1 = person, 2 = roe deer; persons are dropped and both deer
 classes become one class, see `class_policy` in the config).
