@@ -25,7 +25,8 @@ environment, but not across environments.
 Project: *KI-gestützte Erkennung von Wildtieren in Wärmebildern von Drohnen*
 (MLDL, TH Köln). Method, data, results and the comparison are described in the
 project documentation, which is submitted separately. The YOLO26 training code
-is in the companion repository UltraThermalDroneDeerDetector.
+is in the companion repository
+[UltraThermalDroneDeerDetector](https://github.com/prometheuslucas/UltraThermalDroneDeerDetector).
 
 ## Setup
 
@@ -40,7 +41,8 @@ On a GPU server install the CUDA build of torch first (see the comment in
 ## Data
 
 The dataset is not included in this repository. The hand-audited dataset is
-published separately on Hugging Face as **Thermal Drone Deer (hand-audited)**,
+published separately on Hugging Face as
+[**Thermal Drone Deer (hand-audited)**](https://huggingface.co/datasets/prometheuslucas/ThermalDroneDeer),
 already split: copy its `train/`, `val/` and `test/` folders into `dataset/`
 and train with `--skip-split` to use exactly the reported split.
 
