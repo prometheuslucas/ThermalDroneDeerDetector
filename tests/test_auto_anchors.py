@@ -130,15 +130,15 @@ class TestEarlyStopMetric:
         with pytest.raises(ValueError, match="early_stop_metric"):
             self._trainer(tmp_path, "nonsense")
 
-    def test_only_server_config_uses_ap_policy(self):
-        import yaml
+    def test_only_server_configs_use_ap_policy(self):
         from pathlib import Path
+        from config.config_loader import load_config
         root = Path(__file__).parent.parent
-        server = yaml.safe_load(
-            (root / "config/config_server.yaml").read_text(encoding="utf-8"))
-        assert server["training"]["early_stop_metric"] == "ap"
-        for other in ("config/config.yaml", "config/config_baseline.yaml"):
-            cfg = yaml.safe_load((root / other).read_text(encoding="utf-8"))
-            assert "early_stop_metric" not in cfg["training"], (
+        for name in ("config_server.yaml", "config_bambi_frames.yaml"):
+            cfg = load_config(root / "config" / name)
+            assert cfg["training"]["early_stop_metric"] == "ap", name
+        for other in ("config.yaml", "config_baseline.yaml"):
+            cfg = load_config(root / "config" / other)
+            assert cfg["training"]["early_stop_metric"] == "both", (
                 f"{other} should keep the default 'both' policy"
             )

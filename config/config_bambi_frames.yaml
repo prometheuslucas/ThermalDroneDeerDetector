@@ -1,8 +1,8 @@
 # Separate dataset: BAMBI detection frames (Roboflow fork of
 # bambi-wrezq/bambi_detect -- 19,252 frames from 223 flights, no augmentation).
 # Kept apart from the hand-audited project dataset: own split, own checkpoints
-# and logs. Model, training and augmentation settings are the server preset
-# (config_server.yaml), so results differ only by data.
+# and logs. Everything else comes from config_server.yaml (`base:` below), so
+# results differ only by data.
 #
 # Paths follow the server layout: the split is read from
 # dataset/{train,val,test}, and on the server that folder holds ONLY this
@@ -23,66 +23,13 @@
 # annotations and per-flight metadata): 0 = red deer, 1 = wild boar,
 # 2 = roe deer. Deer are kept; boar boxes are dropped, so boar-only frames
 # become background.
+base: config_server.yaml
+
 data:
-  images_dir: dataset/images
-  labels_dir: dataset/labels
-  image_size: 624
-  val_split: 0.15
-  test_split: 0.1
-  num_workers: 4
   # 0 disables the per-flight cap: flights hold 1-492 frames (median 68),
   # and the point of this dataset is its size.
   max_images_per_group: 0
-  pin_policy:
-    density_threshold: 5.0
-    contrast_threshold: 0.0
-    manual_exempt:
-    - bambi_flight225
-    - bambi_flight161
-class_policy:
-  deer_class_ids:
-  - 0
-  - 2
-  ignore_class_ids:
-  - 1
-model:
-  backbone_blocks: 3
-  num_anchors: 3
-  base_channels: 64
-  use_dilation: true
-  use_residual: true
-  use_se_blocks: true
-  dropout_p: 0.2
-  auto_anchors: true
-  neighbor_cells: true
-  head_channels: 384
+
 training:
-  epochs: 100
-  batch_size: 12
-  learning_rate: 0.001
-  weight_decay: 0.001
-  lambda_coord: 5.0
-  lambda_noobj: 0.5
-  use_focal_loss: true
-  focal_alpha: 0.25
-  focal_gamma: 2.0
-  use_giou_loss: false
-  seed: 42
-  deterministic: false
-  patience: 12
   checkpoint_dir: checkpoints_bambi_frames
   log_dir: runs_bambi_frames
-  val_metrics_every_n_epochs: 1
-  val_max_detections: 300
-  early_stop_metric: ap
-  use_ema: true
-  ema_decay: 0.999
-  ema_warmup: 500
-augmentation:
-  horizontal_flip: true
-  vertical_flip: false
-  random_rotation: 10
-  brightness_delta: 0.2
-  contrast_delta: 0.2
-  mosaic: true
-  mosaic_prob: 0.5

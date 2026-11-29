@@ -1,26 +1,13 @@
+# Original architecture, for the ablation: every improvement switched off
+# (no dilation, residuals, squeeze-and-excitation, dropout, k-means
+# anchors, neighbour cells, focal loss or mosaic) at the laptop scale.
+# Everything not listed here comes from config_server.yaml.
+base: config_server.yaml
+
 data:
-  images_dir: dataset/images
-  labels_dir: dataset/labels
   image_size: 416
-  val_split: 0.15
-  test_split: 0.1
-  num_workers: 4
-  max_images_per_group: 50
-  pin_policy:
-    density_threshold: 5.0
-    contrast_threshold: 0.0
-    manual_exempt:
-    - bambi_flight225
-    - bambi_flight161
-class_policy:
-  deer_class_ids:
-  - 0
-  - 2
-  ignore_class_ids:
-  - 1
+
 model:
-  backbone_blocks: 3
-  num_anchors: 3
   base_channels: 32
   use_dilation: false
   use_residual: false
@@ -29,28 +16,17 @@ model:
   auto_anchors: false
   neighbor_cells: false
   head_channels: 256
+
 training:
   epochs: 60
   batch_size: 16
-  learning_rate: 0.001
   weight_decay: 0.0005
-  lambda_coord: 5.0
-  lambda_noobj: 0.5
   use_focal_loss: false
-  focal_alpha: 0.25
-  focal_gamma: 2.0
-  use_giou_loss: false
-  seed: 42
   patience: 10
   checkpoint_dir: checkpoints_baseline
   log_dir: runs_baseline
-  val_metrics_every_n_epochs: 1
-  val_max_detections: 300
+  early_stop_metric: both
+  use_ema: false
+
 augmentation:
-  horizontal_flip: true
-  vertical_flip: false
-  random_rotation: 10
-  brightness_delta: 0.2
-  contrast_delta: 0.2
   mosaic: false
-  mosaic_prob: 0.5

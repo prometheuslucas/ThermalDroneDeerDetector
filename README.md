@@ -106,12 +106,17 @@ not included). `figures/` holds the figures it produced.
 
 ## Configs
 
-| Config | Use |
-|---|---|
-| `config/config.yaml` | Laptop (GTX 1080): 416 px, base 32 channels, 0.74M parameters |
-| `config/config_server.yaml` | Reported results: 624 px, base 64 / head 384 channels, 1.87M parameters |
-| `config/config_bambi_frames.yaml` | BAMBI Frames on a GPU server |
-| `config/config_baseline.yaml` | Original architecture, for the ablation |
+`config/config_server.yaml` is the full configuration of the reported results
+and documents every setting. The other configs start from it with
+`base: config_server.yaml` and list only what they change
+(`config/config_loader.py` merges them; a misspelt key is an error).
+
+| Config | Use | Changes from `config_server.yaml` |
+|---|---|---|
+| `config/config_server.yaml` | Reported results: 624 px, base 64 / head 384 channels, 1.87M parameters | — |
+| `config/config.yaml` | Laptop (GTX 1080), the default of every script | 416 px, base 32 / head 256 channels (0.74M parameters), smaller batch, no EMA |
+| `config/config_bambi_frames.yaml` | BAMBI Frames on a GPU server | No per-flight cap, own checkpoint and log folders |
+| `config/config_baseline.yaml` | Original architecture, for the ablation | Laptop scale with every improvement switched off |
 
 ## Architecture
 
@@ -145,7 +150,7 @@ Docstrings follow the Google style (`Args:` / `Returns:`).
 | Principle | How |
 |-----------|-----|
 | Single Responsibility | Each file/class has exactly one job |
-| Open/Closed | Hyperparameters in config.yaml; swap backbone by subclassing |
+| Open/Closed | Hyperparameters in config/; swap backbone by subclassing |
 | Liskov Substitution | Any `Backbone` subclass works in `DeerDetector` |
 | Interface Segregation | `Backbone` abstract interface is minimal |
 | Dependency Inversion | `Trainer`/`DeerDetector` depend on abstractions |

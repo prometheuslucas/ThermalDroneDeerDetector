@@ -1,219 +1,28 @@
-data:
-  images_dir: "dataset/images"
-  labels_dir: "dataset/labels"
-  image_size: 416
-  val_split: 0.15
-  test_split: 0.10
-  num_workers: 4
-  # Cap frames kept from any one source video/sequence when splitting.
-  # Without this, a single 324-frame DJI flight filled 38% of the
-  # dataset and got assigned entirely to test -- cutting training data
-  # from ~600 to 370 images. Evenly-spaced frames are kept from large
-  # sequences so each video contributes diverse coverage without
-  # dominating the split. Set to 0 to disable.
-  #
-  # Raised 30 -> 50 once the dataset reached 2316 images / 258 groups:
-  # 30 was calibrated when one flight was 38% of ~600 images, and at
-  # the new size it discarded 783 images (34%). Only 17 groups exceed
-  # it, and four raw video dumps (DJI 324, deer-butting 159,
-  # vlcsnap 158, youtube 134) account for 775 of that loss -- those
-  # still need capping. Every BAMBI flight sits at 33-54, i.e. just
-  # over the old limit, and those frames are ALREADY de-duplicated by
-  # the extractor (min frame gap, dropout detector, track-boundary
-  # margin) and hand-audited, so capping them again discarded work
-  # that had already been paid for. Keep bambi/extract_frames.py's
-  # --max-frames-per-flight aligned with this value so no audited
-  # frame is silently dropped at split time.
-  #
-  # Watch the per-group table in evaluate.py: at ~230 test images a
-  # 50-image group is ~22% of the test set. If an unpinned raw-video
-  # group (DJI, youtube, deer-butting) lands in test and dominates it,
-  # pin that group to train rather than lowering this cap again.
-  max_images_per_group: 50
-  # Which source groups are barred from val/test and forced into
-  # train. Computed from images and labels by data/pin_policy.py --
-  # never from evaluation output, because a criterion derived from
-  # results is indistinguishable from curating the test set to
-  # flatter the score. Editing these thresholds triggers a re-split.
-  #
-  # This replaced a hand-maintained list that had two defects: it used
-  # TOTAL box count as a herd proxy (total = density x group size, so
-  # a 50-image group with 120 boxes was pinned while a 12-image group
-  # with 96 boxes -- a real herd at 8/frame -- was not), and it only
-  # ever considered groups that happened to land in test, since that
-  # is where the per-group evaluation table made them visible.
-  #
-  # Rule 1, density: GT boxes per image. Deployment sees one or two
-  #   fawns per frame; dataset median is ~2.5/frame, so 5.0 is well
-  #   beyond the regime the detector is for.
-  # Rule 2, contrast: mean pixel intensity inside GT boxes minus
-  #   outside. Negative means the labelled animals are NOT the
-  #   brightest thing in frame (a sun-heated canopy or field is),
-  #   inverting the "find the hot blob" prior.
-  #
-  # A minimum-box-size rule was tested and REJECTED: it measures
-  # camera and source rather than altitude, and uniquely catches only
-  # the non-BAMBI sources, which are the closest data to the actual
-  # use case (farm field, one or two animals).
-  pin_policy:
-    density_threshold: 5.0
-    contrast_threshold: 0.0
-    # Known-difficult but deliberately left eligible for val/test: if
-    # they land there, a poor result is explainable from a stated
-    # property of the footage, which is more informative than hiding
-    # it -- and it keeps the exclusion rule-derived rather than
-    # hand-curated. flight225: ground patterns that mimic targets.
-    # flight161: bright background with a clump.
-    manual_exempt:
-      - bambi_flight225
-      - bambi_flight161
+# Laptop preset (GTX 1080, 8 GB): the reported configuration scaled down
+# to fit, 416 px input, 0.74M parameters. Everything not listed here comes
+# from config_server.yaml, which documents every setting.
+base: config_server.yaml
 
-# Which YOLO class IDs count as deer, which are dropped entirely.
-# Confirmed by manually checking the source dataset's class list:
-#   0 = deer       -> keep, counts as deer
-#   1 = Person     -> drop (box removed; image becomes background
-#                      if no deer boxes remain in it)
-#   2 = roe-deer   -> keep, counts as deer
-# Any class ID found in the data but NOT listed in either set below
-# is dropped with a printed warning rather than silently assumed to
-# be deer -- see data/class_policy.py.
-class_policy:
-  deer_class_ids: [0, 2]
-  ignore_class_ids: [1]
+data:
+  image_size: 416
 
 model:
-  backbone_blocks: 3
-  num_anchors: 3
   base_channels: 32
-  # --- Architecture toggles (all read by models/detector.py:build_detector).
-  # Setting all four to false/0.0 reproduces the original architecture.
-  #
-  # use_dilation: dilate the 3x3 convs in blocks 2+ (dilation 2, 4).
-  # Attacks the main precision bottleneck: the plain backbone+head
-  # receptive field is 38px while grid cells are 8px apart, so adjacent
-  # cells see ~79% identical input and the model can't tell which cell
-  # a deer centre is in (AP@0.25 >> AP@0.50 symptom). Dilation grows
-  # the receptive field to ~66px at the SAME 52x52 grid, cutting
-  # adjacent-cell input overlap to ~56%.
-  use_dilation: true
-  # use_residual: identity/1x1-projection shortcut inside each block
-  # (better gradient flow; cheap -- ~10K extra params).
-  use_residual: true
-  # use_se_blocks: squeeze-and-excitation channel attention per block.
-  # Lets the net emphasise warm-blob channels over terrain-texture
-  # channels; a few hundred params per block.
-  use_se_blocks: true
-  # dropout_p: Dropout2d inside blocks 2+ (never block 1, never the
-  # prediction head -- head dropout destabilises box regression).
-  # Important regulariser at ~600 training images.
   dropout_p: 0.1
-  # auto_anchors: recompute anchor sizes by IoU k-means over the TRAIN
-  # split at every training start, instead of hand-pasting notebook
-  # output into models/target_builder.py. Train-split-only (the old
-  # notebook fitted anchors on ALL data, leaking test box statistics),
-  # and the anchors are stored inside every checkpoint so evaluation
-  # always decodes with the anchors the model trained against.
-  # DEFAULT_ANCHORS is only the fallback when this is false or the
-  # labels folder is unusable.
-  auto_anchors: true
-  # neighbor_cells: neighbour-cell assignment -- each deer is a
-  # positive target in its centre cell AND the two nearest neighbour
-  # cells (3x the positive samples; they are ~0.05% of cells here).
-  # Wires the extended xy decode (2*sigmoid - 0.5) through detector,
-  # loss, and trainer together; the flag is stored in checkpoints so
-  # evaluation always decodes the way the model was trained.
-  neighbor_cells: true
-  # head_channels: width of the detection head convs (default 256).
-  # --- SERVER-SCALE PRESET (if bigger hardware becomes available):
-  #   base_channels: 64        (~4x backbone capacity)
-  #   head_channels: 384
-  #   image_size: 624          (safe since the per-cell loss fix)
-  #   batch_size: 32-64
-  #   epochs: 120
-  # All config-only -- no code changes needed. Expect roughly 4-6x
-  # the training time per epoch of the GTX 1080 baseline.
   head_channels: 256
 
 training:
   # 100-epoch runs on the mixed dataset showed val AP@0.5 flatlining
-  # after ~epoch 48 while val loss kept creeping down (which keeps
-  # resetting early-stopping patience). 60 covers the useful range;
-  # best_ap.pt captures the peak wherever it lands.
+  # after ~epoch 48 while val loss kept creeping down; best_ap.pt
+  # captures the peak wherever it lands.
   epochs: 50
   # CPU: 4-8. GPU (e.g. GTX 1080, 8GB): 16 is a reasonable starting
   # point for this model size at 416px. 32 is likely too much for an
   # 8GB card at this resolution -- if you hit CUDA OOM, drop to 16 or 8.
   batch_size: 4
-  learning_rate: 0.001
   weight_decay: 0.0005
-  # lambda_coord: weight for bounding-box coordinate loss.
-  # Single weight covering both centre (tx,ty) and size (tw,th).
-  # 5.0 is the original YOLO paper value and has been stable across
-  # runs. The lambda_xy/lambda_wh split was tried (8.0/3.0) and made
-  # results worse -- reverted.
-  lambda_coord: 5.0
-  # lambda_noobj: how much to penalise predicting "deer" in background cells.
-  # 0.5 means a false alarm costs half as much as a missed deer -- appropriate
-  # for wildlife rescue where missing a fawn is worse than a false alarm.
-  lambda_noobj: 0.5
-  # --- Confidence loss: Focal Loss instead of plain
-  # BCE. Down-weights the thousands of easy background cells so the
-  # gradient concentrates on hard near-boundary examples (bright rocks,
-  # snow patches). Targets the non-bimodal confidence histogram: plain
-  # BCE let scores smear across 0.3-1.0 instead of separating
-  # background-near-0 / deer-near-1.
-  use_focal_loss: true
-  # focal_alpha weights POSITIVE cells (negatives get 1 - alpha);
-  # focal_gamma is the focusing exponent (0 = alpha-weighted BCE).
-  # Common focal-loss defaults. lambda_noobj still applies on top.
-  focal_alpha: 0.25
-  focal_gamma: 2.0
-  # --- Box regression: GIoU loss on decoded boxes instead of smooth L1
-  # on raw (tx,ty,tw,th). TESTED (100-epoch run, July 2026): clearly
-  # WORSE for this data -- test AP@0.5 fell 0.251 -> 0.046. Deer are
-  # only ~1.5 grid cells wide, and IoU-type losses have weak, noisy
-  # gradients at that size; the GIoU term also dominated val loss
-  # (~90% of it), decoupling checkpoint selection / LR schedule /
-  # early stopping from actual detection quality. Keep this false.
-  use_giou_loss: false
-  # Random seed for weight init, data shuffling, and augmentation.
-  # Without it, identical configs produced wildly different runs
-  # (early stop at 42 epochs vs 67; val AP@0.5 0.29 vs a 0.60 spike),
-  # making config comparisons meaningless. Remove/null to disable.
-  seed: 42
-  # deterministic: force reproducible cuDNN kernels. Seeding alone does
-  # NOT make GPU runs identical -- nondeterministic conv kernels add
-  # per-batch float noise that compounds until early stopping fires at
-  # different epochs. Turn on when a run must be exactly repeatable
-  # (report claims); costs some training speed.
-  deterministic: false
   patience: 10
-  checkpoint_dir: "checkpoints"
-  log_dir: "runs"
-  # How often (in epochs) to compute real validation precision/recall/
-  # AP@0.5. Keep at 1: best_ap.pt checkpointing and the AP-aware early
-  # stopping in the Trainer only see epochs where metrics were computed
-  # -- at 5 they can miss the actual AP peak (the GIoU run peaked at
-  # epoch 45 and best.pt landed at 54). Decoding is vectorised, so the
-  # per-epoch overhead is small.
-  val_metrics_every_n_epochs: 1
-  # Top-K score cap on decoded detections per image before NMS in the
-  # per-epoch val metrics. Focal-loss models emit thousands of
-  # low-score boxes above the 0.3 decode floor, and O(K^2) NMS on them
-  # made val metrics as slow as the training epoch itself. 300 is far
-  # above any plausible deer count; only junk is cut.
-  val_max_detections: 300
-
-augmentation:
-  horizontal_flip: true
-  vertical_flip: false
-  random_rotation: 10
-  brightness_delta: 0.2
-  contrast_delta: 0.2
-  # Mosaic: 2x2 tile of four different samples per image.
-  # Scale-PRESERVING variant -- tiles are native-resolution crops, not
-  # resized quarters, because classic mosaic would halve ~12px deer
-  # below the smallest anchor. Applied to the train set only, after
-  # per-image augmentation.
-  mosaic: true
-  mosaic_prob: 0.5
+  # The laptop runs predate the AP-only patience and the weight EMA and
+  # keep the original behaviour, so their results stay comparable.
+  early_stop_metric: both
+  use_ema: false

@@ -13,7 +13,7 @@ exports include categories you don't want treated as deer at all
 "deer" regardless of its class ID -- which silently taught the model
 that humans are deer, in any merged file where a person class existed.
 
-This makes the policy explicit and visible in config.yaml instead of
+This makes the policy explicit and visible in the config instead of
 buried as an unstated assumption in the data loader.
 """
 
@@ -65,7 +65,7 @@ class ClassPolicy:
             print(
                 f"  WARNING: class id {class_id} is not listed in "
                 f"deer_class_ids or ignore_class_ids -- dropping it. "
-                f"Add it to config.yaml's class_policy once you know "
+                f"Add it to the config's class_policy once you know "
                 f"what it represents."
             )
             self._warned_ids.add(class_id)

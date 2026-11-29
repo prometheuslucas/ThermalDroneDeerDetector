@@ -122,13 +122,13 @@ class TestTrainerEMAWiring:
         assert t.eval_model is not t.model
 
     def test_server_config_enables_ema_others_do_not(self):
-        import yaml
         from pathlib import Path
+        from config.config_loader import load_config
         root = Path(__file__).parent.parent
-        srv = yaml.safe_load((root / "config/config_server.yaml").read_text(encoding="utf-8"))
+        srv = load_config(root / "config/config_server.yaml")
         assert srv["training"]["use_ema"] is True
         for other in ("config/config.yaml", "config/config_baseline.yaml"):
-            cfg = yaml.safe_load((root / other).read_text(encoding="utf-8"))
+            cfg = load_config(root / other)
             assert not cfg["training"].get("use_ema", False), (
                 f"{other} should keep EMA off so its results stay comparable"
             )
@@ -139,12 +139,12 @@ class TestPinPolicyInAllConfigs:
     the same thresholds, or the three of them would split differently."""
 
     def test_all_configs_share_one_pin_policy(self):
-        import yaml
         from pathlib import Path
+        from config.config_loader import load_config
         root = Path(__file__).parent.parent
         seen = []
         for name in ("config.yaml", "config_baseline.yaml", "config_server.yaml"):
-            cfg = yaml.safe_load((root / "config" / name).read_text(encoding="utf-8"))
+            cfg = load_config(root / "config" / name)
             assert "force_train_groups" not in cfg["data"], (
                 f"{name} still carries the hand-maintained list")
             pin = cfg["data"]["pin_policy"]

@@ -2,6 +2,8 @@
 scripts/make_run_config.py
 --------------------------
 Create a variant config from a base config, overriding dotted keys.
+The base is loaded with its own `base:` chain resolved, so the variant
+is written out in full and does not depend on other files.
 
 Parallel runs on a multi-GPU server MUST each have their own
 checkpoint_dir and log_dir: the Trainer archives whatever it finds in
@@ -18,9 +20,17 @@ Usage:
 """
 
 import argparse
+import copy
+import sys
 from pathlib import Path
 
 import yaml
+
+# Runs from scripts/, so put the project root on the path before
+# importing project modules.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from config.config_loader import load_config
 
 
 def parse_value(text: str):
@@ -49,7 +59,8 @@ def main() -> None:
                         help="Dotted overrides, e.g. training.seed=7")
     args = parser.parse_args()
 
-    cfg = yaml.safe_load(Path(args.base).read_text(encoding="utf-8"))
+    base = load_config(args.base)
+    cfg = copy.deepcopy(base)
 
     for item in args.set:
         if "=" not in item:
@@ -63,7 +74,7 @@ def main() -> None:
 
     ckpt = cfg["training"]["checkpoint_dir"]
     log = cfg["training"]["log_dir"]
-    if ckpt == yaml.safe_load(Path(args.base).read_text(encoding="utf-8"))["training"]["checkpoint_dir"]:
+    if ckpt == base["training"]["checkpoint_dir"]:
         print("WARNING: checkpoint_dir is unchanged from the base config -- "
               "parallel runs will clobber each other's archives.")
     print(f"Run it with:\n  CUDA_VISIBLE_DEVICES=<gpu> nohup python -u "

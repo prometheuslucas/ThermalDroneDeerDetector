@@ -88,7 +88,7 @@ class Trainer:
         # How often to compute full detection metrics on the val set.
         # Decoding predictions is a Python-loop operation (slow-ish),
         # so this is configurable -- default every epoch, but you can
-        # set val_metrics_every_n_epochs: 5 in config.yaml if it's
+        # set val_metrics_every_n_epochs: 5 in the config if it's
         # adding too much overhead to a long run.
         self.val_metrics_every_n_epochs = cfg.get("val_metrics_every_n_epochs", 1)
 
