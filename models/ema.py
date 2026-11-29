@@ -11,7 +11,7 @@ land on a lucky fluctuation. An EMA model averages weights over a
 trailing window of optimisation steps, so it sits near the centre of
 that noise instead of on a random spike -- steadier validation curves,
 a less arbitrary best_ap.pt, and usually a small accuracy gain
-(standard practice since YOLOv5 / Mean Teacher).
+(common practice in detector training).
 
 The averaged copy is what gets validated and saved: it is the model
 you would deploy.

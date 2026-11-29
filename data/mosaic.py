@@ -2,7 +2,7 @@
 data/mosaic.py
 --------------
 Single Responsibility: combine four training samples into one
-mosaic image (YOLOv4-style augmentation, Bochkovskiy et al. 2020).
+mosaic image (mosaic augmentation).
 
 Scale-preserving variant: classic mosaic RESIZES four full images into
 the quadrants, halving every object. Deer here are ~12px at 416 input,

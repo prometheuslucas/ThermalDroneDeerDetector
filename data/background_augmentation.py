@@ -13,15 +13,6 @@ the rest of the project):
     4. count parameters   (n_crops, n_holes)
     5. threshold / probability parameters (min_empty_fraction, tolerance)
     6. safety / mode flags (dry_run, seed) last
-
-References
-----------
-Devries & Taylor (2017). "Improved Regularization of CNNs with Cutout."
-  arXiv:1708.04552
-Zhang et al. (2018). "mixup: Beyond Empirical Risk Minimization." ICLR 2018.
-  arXiv:1710.09412
-Bongini et al. (2021). "Partially Fake It Till You Make It: Mixing Real
-  and Fake Thermal Images for Improved Object Detection." arXiv:2106.13603
 """
 
 import random

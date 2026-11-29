@@ -3,7 +3,7 @@ models/anchors.py
 -----------------
 Single Responsibility: derive anchor box sizes from training labels.
 
-IoU-based k-means (Redmon & Farhadi 2017, YOLO9000), computed from the
+IoU-based k-means, computed from the
 TRAIN split only -- fitting anchors on the whole dataset (as the old
 notebook workflow did) leaks test-set box statistics into a training
 hyperparameter. The computed anchors are stored inside every

@@ -116,7 +116,7 @@ model:
   # DEFAULT_ANCHORS is only the fallback when this is false or the
   # labels folder is unusable.
   auto_anchors: true
-  # neighbor_cells: YOLOv4/v5-style assignment -- each deer is a
+  # neighbor_cells: neighbour-cell assignment -- each deer is a
   # positive target in its centre cell AND the two nearest neighbour
   # cells (3x the positive samples; they are ~0.05% of cells here).
   # Wires the extended xy decode (2*sigmoid - 0.5) through detector,
@@ -156,7 +156,7 @@ training:
   # 0.5 means a false alarm costs half as much as a missed deer -- appropriate
   # for wildlife rescue where missing a fawn is worse than a false alarm.
   lambda_noobj: 0.5
-  # --- Confidence loss: Focal Loss (Lin et al. 2017) instead of plain
+  # --- Confidence loss: Focal Loss instead of plain
   # BCE. Down-weights the thousands of easy background cells so the
   # gradient concentrates on hard near-boundary examples (bright rocks,
   # snow patches). Targets the non-bimodal confidence histogram: plain
@@ -165,7 +165,7 @@ training:
   use_focal_loss: true
   # focal_alpha weights POSITIVE cells (negatives get 1 - alpha);
   # focal_gamma is the focusing exponent (0 = alpha-weighted BCE).
-  # RetinaNet defaults. lambda_noobj still applies on top.
+  # Common focal-loss defaults. lambda_noobj still applies on top.
   focal_alpha: 0.25
   focal_gamma: 2.0
   # --- Box regression: GIoU loss on decoded boxes instead of smooth L1
@@ -210,7 +210,7 @@ augmentation:
   random_rotation: 10
   brightness_delta: 0.2
   contrast_delta: 0.2
-  # Mosaic (YOLOv4): 2x2 tile of four different samples per image.
+  # Mosaic: 2x2 tile of four different samples per image.
   # Scale-PRESERVING variant -- tiles are native-resolution crops, not
   # resized quarters, because classic mosaic would halve ~12px deer
   # below the smallest anchor. Applied to the train set only, after

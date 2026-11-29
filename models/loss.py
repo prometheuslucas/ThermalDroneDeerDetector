@@ -20,7 +20,7 @@ def _focal_bce_sum(
     gamma: float,
 ) -> torch.Tensor:
     """
-    Focal Loss (Lin et al. 2017, RetinaNet), summed over elements:
+    Focal Loss, summed over elements:
     FL = alpha_t * (1 - p_t)^gamma * BCE. Confidently-correct cells
     (p_t near 1) contribute almost nothing, so the gradient budget is
     spent on the hard, near-boundary examples instead of being averaged
@@ -59,11 +59,11 @@ class DetectionLoss(nn.Module):
             background cells dominate the confidence gradient, so the model
             never learns a sharp deer/background decision boundary.
         focal_alpha (float): Focal Loss class-balance weight for POSITIVE cells (negatives
-            get 1 - alpha). 0.25 is the RetinaNet default. lambda_noobj is
+            get 1 - alpha). 0.25 is the common default. lambda_noobj is
             still applied on top, keeping the "missed fawn costs more than
             a false alarm" asymmetry configurable independently.
         focal_gamma (float): Focal Loss focusing exponent. 0 reduces to (alpha-weighted)
-            BCE; 2.0 is the RetinaNet default.
+            BCE; 2.0 is the common default.
         use_giou_loss (bool): Replace smooth L1 on (tx, ty, tw, th) with a GIoU loss between
             the decoded predicted and target boxes -- a regression target
             aligned with the evaluation metric. Requires `anchors`.

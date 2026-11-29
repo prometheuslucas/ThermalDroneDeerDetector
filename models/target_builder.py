@@ -10,7 +10,7 @@ import numpy as np
 
 
 # Anchors derived from EDA (median box: 0.017 x 0.029).
-# Redmon & Farhadi (2017) "YOLO9000" -- derive anchors via k-means on the
+# Derive anchors via k-means on the
 # training set rather than hand-picking them; see notebooks/02_anchor_kmeans.ipynb.
 DEFAULT_ANCHORS = torch.tensor([
     [0.0094, 0.0172],
@@ -32,7 +32,7 @@ def build_targets(
             [cx, cy, w, h] per image.
         grid_size (int): Spatial grid size G.
         anchors (torch.Tensor): Anchor priors of shape (A, 2).
-        neighbor_cells (bool): YOLOv4/v5-style assignment: besides the cell containing the box
+        neighbor_cells (bool): Neighbour-cell assignment: besides the cell containing the box
             centre, also assign the horizontally- and vertically-nearest
             neighbour cells (up to 3 cells per box instead of 1). Triples
             the positive samples per deer -- significant here, where

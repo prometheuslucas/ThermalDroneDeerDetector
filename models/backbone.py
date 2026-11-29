@@ -25,7 +25,7 @@ class Backbone(ABC, nn.Module):
 
 class SqueezeExcitation(nn.Module):
     """
-    Channel attention (Hu et al. 2018, "Squeeze-and-Excitation Networks").
+    Channel attention (squeeze-and-excitation).
 
     Global average pool -> 1x1 conv bottleneck -> ReLU -> 1x1 conv ->
     sigmoid gate, multiplied channel-wise onto the feature map. Lets the
