@@ -44,6 +44,21 @@ The second dataset, **BAMBI Frames** (BAMBI Detection Dataset, Zenodo record
 Training saves `checkpoints/best_ap.pt` (highest validation AP@0.5, used for
 every reported result) and `checkpoints/best.pt` (lowest validation loss).
 
+## Paths to set
+
+The repository contains no machine-specific paths. The configs expect the data
+inside the repository (`dataset/images`, `dataset/labels`; for BAMBI Frames see
+the comment at the top of `config/config_bambi_frames.yaml`). Only notebook 05
+reads results that live outside it; fill in these two placeholders there:
+
+| Notebook cell | Setting | Value |
+|---|---|---|
+| `05_model_comparison`, setup cell | `PREDICTIONS_DIR` (now `REPLACE_WITH_PREDICTIONS_DIR`) | Folder with the prediction dumps of the audited-dataset runs (`evaluate.py --dump-predictions`, `export_predictions.py` in UltraThermalDroneDeerDetector) |
+| `05_model_comparison`, section 8 | `BAMBI_DIR` (now `REPLACE_WITH_BAMBI_RESULTS_DIR`) | Folder with the BAMBI Frames dumps: `predictions_audtrained_on_bambi/` and `Bambi big dataset/` (server runs, audited-trained detector, probe), plus the score cache `notebook05_bambi_scores.json` |
+
+Both cells stop with a message if the placeholder is still there or the folder
+does not exist.
+
 ## Workflow
 
 1. **Split and train:** `python prepare_and_train.py`
