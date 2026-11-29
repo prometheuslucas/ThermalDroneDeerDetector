@@ -1,4 +1,4 @@
-# Deer Detector — Custom CNN for Thermal Drone Imagery
+# ThermalDroneDeerDetector — Custom CNN for Thermal Drone Imagery
 
 Detects deer in thermal infrared drone frames to support fawn rescue before
 field mowing. Single-stage, anchor-based CNN with a grid output at one
@@ -8,7 +8,8 @@ library, 1.87M parameters (Jetson budget < 2M), 624 px input, 78 × 78 grid.
 Project: *KI-gestützte Erkennung von Wildtieren in Wärmebildern von Drohnen*
 (MLDL, TH Köln). Method, data, results and the comparison with Ultralytics
 YOLO26 are described in the project documentation, which is submitted
-separately. The YOLO26 training code is not part of this repository.
+separately. The YOLO26 training code is in the companion repository
+UltraThermalDroneDeerDetector.
 
 ## Setup
 

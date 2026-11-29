@@ -129,7 +129,7 @@ def main() -> None:
                                    encoding="utf-8")
 
     (out / "SPLIT_PROVENANCE.txt").write_text(
-        "Exported from the deer_detector project's EXISTING split.\n"
+        "Exported from the ThermalDroneDeerDetector project's EXISTING split.\n"
         "Do NOT re-split: train/val/test membership here already reflects\n"
         "grouped splitting (no video-frame leakage), max_images_per_group,\n"
         "and the pin rules (unrepresentative flights forced to train,\n"
